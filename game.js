@@ -78,7 +78,8 @@ const questions = [
       "max kerman": 4, "ivan reitman": 4,
       "dave thomas": 6, "roberta bondar": 6, "adam van koeverden": 6,
       "donna strickland": 8, "lincoln alexander": 8, "tommy douglas": 8, "syl apps": 8,
-      "jonathan frid": 10, "mike deangelis": 10, "nick dika": 10, "stephen elop": 10, "roger neilson": 10
+      "jonathan frid": 10, "mike deangelis": 10, "nick dika": 10, "stephen elop": 10, "roger neilson": 10, "vincent tropepe": 10, "emma serebrennik": 10, "ronald gillespie": 10,
+    
     }
   },
   {
