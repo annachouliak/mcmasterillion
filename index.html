@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>McMasterillion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #6b1531; color: white; font: 18px system-ui; }
+  h1, h2, button { font-family: "Pixelify Sans", system-ui; }
+
+  /* the scene fills all the space the question box doesn't need */
+  #stage { flex: 1; min-height: 200px; overflow: hidden; position: relative; background: #5db3f5; }
+  #world { display: flex; width: max-content; height: 100%; transform-origin: 0 0; }
+  #world.moving { transition: transform 2s ease-in-out; }
+  #world img { height: 100%; width: auto; flex: none; display: block; image-rendering: pixelated; }
+  #player { position: absolute; left: 12%; bottom: 3%; height: 17%; aspect-ratio: 2 / 3; transition: height 1s; }
+  body:not(.playing) #player { height: 42%; }
+  #player svg, .animal { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; }
+  .step { display: none; }
+  .walking .stand { display: none; }
+  .walking .step { display: block; animation: walk 0.4s steps(1) infinite; }
+  .walking .step.two { animation-delay: -0.2s; }
+  @keyframes walk { 50% { opacity: 0; } }
+
+  /* sky, weather and time of day */
+  .sky, .light { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .light { opacity: 0; transition: opacity 2s; mix-blend-mode: multiply; }
+  #sunset { background: linear-gradient(#ff9d5c, #ffd9a0); }
+  #night { background: linear-gradient(#141440, #2c2c66); }
+  .drift { position: absolute; left: -200px; animation: drift linear infinite; }
+  .bird { width: 24px; animation-duration: 38s; }
+  .bird svg + svg { position: absolute; inset: 0; }
+  .bird svg { animation: walk 0.5s steps(1) infinite; }
+  .bird svg + svg { animation-delay: -0.25s; }
+  .flake, .confetti { position: absolute; top: -14px; animation: fall linear infinite; }
+  .confetti { width: 10px; height: 14px; animation-iteration-count: 1; animation-fill-mode: both; }
+  @keyframes drift { to { transform: translateX(calc(100vw + 400px)); } }
+  @keyframes fall { to { transform: translate(var(--drift), 105vh) rotate(360deg); } }
+
+  /* the progress map */
+  #map { position: absolute; top: 82px; left: 50%; transform: translateX(-50%); padding: 7px 12px; background: #2b1a24; text-align: center; font: 500 16px "Pixelify Sans", system-ui; white-space: nowrap; display: none; }
+  .playing #map { display: block; }
+  #map div { display: flex; justify-content: center; gap: 8px; margin-bottom: 4px; }
+  #map i { width: 14px; height: 14px; background: #6d5560; }
+  #map .done { background: #9ddc7c; }
+  #map .here { background: gold; }
+  #map b { font-weight: 500; }
+
+  /* the animal card that pops up after a right answer */
+  #card { position: absolute; left: 50%; top: 50%; width: 250px; padding: 18px; text-align: center; color: #2b1a24; border: 6px solid #2b1a24; transform: translate(-50%, -50%) scale(0); opacity: 0; }
+  #card.show { animation: pop 2.6s ease-out; }
+  #card .animal { height: 120px; }
+  #card b, #card span { display: block; font-family: "Pixelify Sans", system-ui; font-size: 28px; line-height: 1.2; }
+  #card span { font-size: 22px; }
+  @keyframes pop {
+    0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+    12% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; }
+    20%, 85% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -80%) scale(0.9); opacity: 0; }
+  }
+  .badge { display: inline-block; width: 44px; height: 44px; padding: 5px; margin: 0 3px; border: 3px solid #2b1a24; vertical-align: middle; }
+
+  /* the title sign */
+  h1 { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); margin: 0; padding: 10px 26px; width: max-content; max-width: 92%; text-align: center; background: #8a1c3a; border: 4px solid #2b1a24; font-size: clamp(30px, 6vw, 64px); line-height: 1.1; transition: font-size 1s; }
+  .playing h1 { font-size: 24px; }
+
+  /* the question bar: one row on a laptop, stacked on a phone */
+  #game { padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 20px; text-align: center; }
+  h2 { margin: 0; font-size: 26px; }
+  p { margin: 0; }
+  p:empty { display: none; }
+  input, button { font-size: 18px; padding: 12px 16px; border: 0; border-radius: 6px; }
+  input { width: min(300px, 60vw); }
+  button { background: gold; color: #33091a; font-weight: 700; cursor: pointer; }
+  #closet { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  #closet button { background: #8a1c3a; color: white; font-size: 16px; padding: 8px 12px; }
+  footer { padding: 0 16px 10px; text-align: center; font-size: 13px; color: #f1cfd3; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .drift, .flake, .confetti { display: none; } }
+  @media (max-width: 700px) { #game { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="world">
+    <img src="scenes/campus-row-1-university-hall.png" alt="">
+    <img src="scenes/campus-row-2-pgcll.png" alt="">
+    <img src="scenes/campus-row-3-ron-joyce-stadium.png" alt="">
+    <img src="scenes/campus-row-4-mills-musc.png" alt="">
+    <img src="scenes/campus-row-5-burke-science.png" alt="">
+    <img src="scenes/campus-row-6-health-sciences-library.png" alt="">
+    <img src="scenes/campus-row-7-thode-library.png" alt="">
+  </div>
+  <div id="sky" class="sky"></div>
+  <div id="player"></div>
+  <div id="weather" class="sky"></div>
+  <div id="sunset" class="light"></div>
+  <div id="night" class="light"></div>
+  <div id="map"></div>
+  <div id="card" role="status"></div>
+  <h1>McMasterillion</h1>
+</div>
+<div id="game">
+  <h2 id="question">How far can you get across campus?</h2>
+  <div id="closet"></div>
+  <button id="start">Start</button>
+  <form id="form" hidden>
+    <input id="answer" aria-label="Your answer" autocomplete="off">
+    <button>Go</button>
+  </form>
+  <p id="message">Rarer answers take you farther.</p>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
